@@ -7,9 +7,9 @@
     <style>
         :root {
             --bg-panel: rgba(15, 23, 42, 0.9);
-            --border-ui: rgba(255, 255, 255, 0.1);
+            --border-ui: #334155;
             --text-main: #f8fafc;
-            --text-sub: #94a3b8;
+            --text-muted: #94a3b8;
             --green-boid: #2ecc71;
             --red-predator: #e74c3c;
             --gray-obstacle: #64748b;
@@ -20,14 +20,14 @@
             box-sizing: border-box; 
             margin: 0; 
             padding: 0; 
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
         }
 
         body, html { 
             width: 100%; 
             height: 100%; 
             overflow: hidden; 
-            background: #090d16; 
+            background: #0f172a; 
             color: var(--text-main); 
         }
 
@@ -39,42 +39,40 @@
         }
 
         canvas {
-            position: absolute;
-            top: 0;
-            left: 0;
+            display: block;
             width: 100%;
             height: 100%;
-            z-index: 1;
+            background: #090d16;
         }
 
-        /* Glassmorphic Control Panel */
+        /* Responsive Modern UI Overlay */
         #control-panel {
             position: absolute;
-            top: 20px;
-            left: 20px;
+            top: 15px;
+            left: 15px;
             width: 320px;
-            max-height: calc(100vh - 40px);
+            max-height: calc(100% - 30px);
             background: var(--bg-panel);
             border: 1px solid var(--border-ui);
             border-radius: 12px;
             padding: 20px;
-            z-index: 10;
             display: flex;
             flex-direction: column;
-            gap: 16px;
+            gap: 15px;
             box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
             backdrop-filter: blur(8px);
+            z-index: 10;
             overflow-y: auto;
         }
 
-        h1 {
+        h2 {
             font-size: 1.1rem;
             font-weight: 700;
-            letter-spacing: 0.5px;
+            letter-spacing: 0.05em;
             text-transform: uppercase;
             border-bottom: 1px solid var(--border-ui);
-            padding-bottom: 10px;
-            color: var(--text-main);
+            padding-bottom: 8px;
+            color: var(--accent);
         }
 
         .control-group {
@@ -83,31 +81,32 @@
             gap: 6px;
         }
 
-        .control-group label {
+        label {
             font-size: 0.8rem;
-            color: var(--text-sub);
+            font-weight: 600;
+            color: var(--text-muted);
             display: flex;
             justify-content: space-between;
         }
 
-        .control-group label span {
+        .slider-val {
             color: var(--accent);
-            font-weight: 600;
+            font-family: monospace;
         }
 
         input[type="range"] {
             -webkit-appearance: none;
             width: 100%;
-            height: 4px;
-            border-radius: 2px;
-            background: rgba(255, 255, 255, 0.2);
+            height: 6px;
+            background: #1e293b;
+            border-radius: 3px;
             outline: none;
         }
 
         input[type="range"]::-webkit-slider-thumb {
             -webkit-appearance: none;
-            width: 14px;
-            height: 14px;
+            width: 16px;
+            height: 16px;
             border-radius: 50%;
             background: var(--accent);
             cursor: pointer;
@@ -121,636 +120,545 @@
         .btn-row {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            margin-top: 5px;
+            gap: 8px;
         }
 
         button {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid var(--border-ui);
-            color: var(--text-main);
             padding: 8px 12px;
             border-radius: 6px;
+            border: none;
+            background: var(--accent);
+            color: #fff;
+            font-size: 0.85rem;
+            font-weight: 600;
             cursor: pointer;
-            font-size: 0.8rem;
-            font-weight: 500;
-            transition: all 0.2s;
+            transition: opacity 0.2s;
         }
 
         button:hover {
-            background: var(--accent);
-            border-color: var(--accent);
-            transform: translateY(-1px);
+            opacity: 0.9;
         }
 
-        button:active {
-            transform: translateY(0);
+        button.secondary {
+            background: #475569;
         }
 
-        .instructions {
-            font-size: 0.75rem;
-            color: var(--text-sub);
-            line-height: 1.4;
-            background: rgba(255, 255, 255, 0.02);
-            padding: 10px;
+        /* Performance Stat Overlay */
+        #fps-counter {
+            position: absolute;
+            bottom: 15px;
+            right: 15px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-ui);
+            padding: 6px 12px;
             border-radius: 6px;
-            border: 1px dashed var(--border-ui);
-        }
-
-        /* Custom Scrollbar for the Panel */
-        #control-panel::-webkit-scrollbar {
-            width: 4px;
-        }
-        #control-panel::-webkit-scrollbar-thumb {
-            background: rgba(255, 255, 255, 0.15);
-            border-radius: 2px;
+            font-family: monospace;
+            font-size: 0.8rem;
+            color: #10b981;
+            pointer-events: none;
         }
     </style>
 </head>
 <body>
-
     <div id="game-container">
         <canvas id="simulation-canvas"></canvas>
 
         <div id="control-panel">
-            <h1>Vitality Sandbox</h1>
+            <h2>Vitality Sandbox</h2>
             
             <div class="control-group">
-                <label>Cohesion Force <span id="val-cohesion">1.0</span></label>
-                <input type="range" id="param-cohesion" min="0" max="3" step="0.1" value="1.0">
+                <label>Boids Count: <span id="boid-count-val" class="slider-val">800</span></label>
+                <input type="range" id="boid-count" min="50" max="2500" step="50" value="800">
             </div>
 
             <div class="control-group">
-                <label>Alignment Force <span id="val-alignment">1.0</span></label>
-                <input type="range" id="param-alignment" min="0" max="3" step="0.1" value="1.0">
+                <label>Separation Radius: <span id="separation-val" class="slider-val">25px</span></label>
+                <input type="range" id="separation" min="5" max="80" step="1" value="25">
             </div>
 
             <div class="control-group">
-                <label>Separation Force <span id="val-separation">1.5</span></label>
-                <input type="range" id="param-separation" min="0" max="3" step="0.1" value="1.5">
+                <label>Cohesion Force: <span id="cohesion-val" class="slider-val">0.02</span></label>
+                <input type="range" id="cohesion" min="0.001" max="0.10" step="0.001" value="0.02">
             </div>
 
             <div class="control-group">
-                <label>Max Speed <span id="val-speed">3.5</span></label>
-                <input type="range" id="param-speed" min="1" max="8" step="0.1" value="3.5">
+                <label>Alignment Force: <span id="alignment-val" class="slider-val">0.05</span></label>
+                <input type="range" id="alignment" min="0.01" max="0.20" step="0.01" value="0.05">
             </div>
 
             <div class="control-group">
-                <label>Boid Count <span id="val-count">200</span></label>
-                <input type="range" id="param-count" min="10" max="500" step="5" value="200">
-            </div>
-
-            <div class="control-group">
-                <label>Mode: <span id="val-mode" style="color: #2ecc71;">Place Obstacles</span></label>
-                <div class="btn-row">
-                    <button id="btn-mode-obstacle">Add Obstacles</button>
-                    <button id="btn-mode-predator">Add Predator</button>
-                </div>
+                <label>Max Speed: <span id="speed-val" class="slider-val">3.5</span></label>
+                <input type="range" id="speed" min="1" max="10" step="0.5" value="3.5">
             </div>
 
             <div class="btn-row">
-                <button id="btn-clear-obstacles">Clear Obstacles</button>
-                <button id="btn-reset">Reset Simulation</button>
+                <button id="add-predator">Add Predator</button>
+                <button id="add-obstacle" class="secondary">Add Obstacle</button>
             </div>
-
-            <div class="instructions">
-                <strong>Controls:</strong><br>
-                • Left-click on empty space to trigger selected action.<br>
-                • Boids avoid obstacles (gray) and flee from predators (red).
-            </div>
+            
+            <button id="reset-sim">Reset Environment</button>
         </div>
+
+        <div id="fps-counter">FPS: -- | Entities: --</div>
     </div>
 
     <script>
-        // High Performance Vector2D Class
-        class Vector2D {
-            constructor(x = 0, y = 0) {
-                this.x = x;
-                this.y = y;
-            }
+        const canvas = document.getElementById('simulation-canvas');
+        const ctx = canvas.getContext('2d');
+        const fpsCounter = document.getElementById('fps-counter');
 
-            set(x, y) {
-                this.x = x;
-                this.y = y;
-                return this;
-            }
-
-            add(v) {
-                this.x += v.x;
-                this.y += v.y;
-                return this;
-            }
-
-            sub(v) {
-                this.x -= v.x;
-                this.y -= v.y;
-                return this;
-            }
-
-            mult(n) {
-                this.x *= n;
-                this.y *= n;
-                return this;
-            }
-
-            div(n) {
-                if (n !== 0) {
-                    this.x /= n;
-                    this.y /= n;
-                }
-                return this;
-            }
-
-            mag() {
-                return Math.sqrt(this.x * this.x + this.y * this.y);
-            }
-
-            normalize() {
-                const m = this.mag();
-                if (m !== 0) this.div(m);
-                return this;
-            }
-
-            limit(max) {
-                const m = this.mag();
-                if (m > max) {
-                    this.normalize();
-                    this.mult(max);
-                }
-                return this;
-            }
-
-            dist(v) {
-                const dx = this.x - v.x;
-                const dy = this.y - v.y;
-                return Math.sqrt(dx * dx + dy * dy);
-            }
-
-            copy() {
-                return new Vector2D(this.x, this.y);
-            }
-        }
-
-        // Configuration variables mapped from UI elements
-        const config = {
-            cohesion: 1.0,
-            alignment: 1.0,
-            separation: 1.5,
+        // Dynamic State Parameters
+        const params = {
+            boidCount: 800,
+            separationDist: 25,
+            cohesionWeight: 0.02,
+            alignmentWeight: 0.05,
             maxSpeed: 3.5,
-            maxForce: 0.15,
-            perceptionRadius: 50,
-            separationRadius: 25,
-            boidColor: '#2ecc71',
-            predatorColor: '#e74c3c',
-            obstacleColor: '#64748b'
+            neighborDist: 60,
         };
 
-        // Static Obstacle Class
-        class Obstacle {
-            constructor(x, y, radius = 25) {
-                this.position = new Vector2D(x, y);
-                this.radius = radius;
-            }
+        // UI Binding Utility
+        function bindInput(id, paramKey, suffix = '') {
+            const el = document.getElementById(id);
+            const valEl = document.getElementById(`${id}-val`);
+            
+            // Sync initial state values
+            el.value = params[paramKey];
+            if (valEl) valEl.innerText = `${params[paramKey]}$/thousand suffix}`;
 
-            draw(ctx) {
-                ctx.save();
-                ctx.beginPath();
-                ctx.arc(this.position.x, this.position.y, this.radius, 0, Math.PI * 2);
-                ctx.fillStyle = config.obstacleColor;
-                ctx.shadowBlur = 10;
-                ctx.shadowColor = 'rgba(0, 0, 0, 0.4)';
-                ctx.fill();
-                ctx.closePath();
-                ctx.restore();
-            }
+            el.addEventListener('input', (e) => {
+                const val = parseFloat(e.target.value);
+                params[paramKey] = val;
+                if (valEl) valEl.innerText = `${val}${suffix}`;
+                if (paramKey === 'boidCount') syncBoidsCount();
+            });
         }
 
-        // Predator Agent
-        class Predator {
-            constructor(x, y) {
-                this.position = new Vector2D(x, y);
-                this.velocity = new Vector2D(Math.random() * 2 - 1, Math.random() * 2 - 1).normalize().mult(2);
-                this.acceleration = new Vector2D();
-                this.maxSpeed = 4.0;
-                this.maxForce = 0.2;
-                this.radius = 8;
-            }
+        bindInput('boid-count', 'boidCount');
+        bindInput('separation', 'separationDist', 'px');
+        bindInput('cohesion', 'cohesionWeight');
+        bindInput('alignment', 'alignmentWeight');
+        bindInput('speed', 'maxSpeed');
 
-            update(width, height, obstacles) {
-                this.velocity.add(this.acceleration);
-                this.velocity.limit(this.maxSpeed);
-                this.position.add(this.velocity);
-                this.acceleration.mult(0); // Reset acceleration
+        // Simulation Entities
+        let boids = [];
+        let predators = [];
+        let obstacles = [];
 
-                // Boundaries wrap
-                if (this.position.x < 0) this.position.x = width;
-                if (this.position.x > width) this.position.x = 0;
-                if (this.position.y < 0) this.position.y = height;
-                if (this.position.y > height) this.position.y = 0;
-
-                this.avoidObstacles(obstacles);
-            }
-
-            applyForce(force) {
-                this.acceleration.add(force);
-            }
-
-            chase(boids) {
-                let closest = null;
-                let closestDist = Infinity;
-
-                for (let boid of boids) {
-                    let d = this.position.dist(boid.position);
-                    if (d < closestDist) {
-                        closestDist = d;
-                        closest = boid;
-                    }
-                }
-
-                if (closest && closestDist < 200) {
-                    let desired = Vector2D.sub(closest.position, this.position);
-                    desired.normalize();
-                    desired.mult(this.maxSpeed);
-                    let steer = Vector2D.sub(desired, this.velocity);
-                    steer.limit(this.maxForce);
-                    this.applyForce(steer);
-                }
-            }
-
-            avoidObstacles(obstacles) {
-                for (let obs of obstacles) {
-                    let d = this.position.dist(obs.position);
-                    if (d < obs.radius + 30) {
-                        let force = Vector2D.sub(this.position, obs.position);
-                        force.normalize();
-                        force.mult(this.maxSpeed * 1.5);
-                        let steer = Vector2D.sub(force, this.velocity);
-                        steer.limit(this.maxForce * 2);
-                        this.applyForce(steer);
-                    }
-                }
-            }
-
-            draw(ctx) {
-                const angle = Math.atan2(this.velocity.y, this.velocity.x);
-                ctx.save();
-                ctx.translate(this.position.x, this.position.y);
-                ctx.rotate(angle);
-                ctx.fillStyle = config.predatorColor;
-                
-                // Draw aggressive predator shape
-                ctx.beginPath();
-                ctx.moveTo(this.radius * 2, 0);
-                ctx.lineTo(-this.radius, -this.radius);
-                ctx.lineTo(-this.radius / 2, 0);
-                ctx.lineTo(-this.radius, this.radius);
-                ctx.closePath();
-                ctx.fill();
-                ctx.restore();
-            }
-        }
-
-        // Autonomous Flocking Boid Agent
+        // High-Speed Math Vector Allocations
         class Boid {
             constructor(x, y) {
-                this.position = new Vector2D(x, y);
-                this.velocity = new Vector2D(Math.random() * 2 - 1, Math.random() * 2 - 1).normalize().mult(config.maxSpeed);
-                this.acceleration = new Vector2D();
-                this.radius = 4;
+                this.x = x;
+                this.y = y;
+                const angle = Math.random() * Math.PI * 2;
+                this.vx = Math.cos(angle) * params.maxSpeed;
+                this.vy = Math.sin(angle) * params.maxSpeed;
             }
+        }
 
-            update(width, height) {
-                this.velocity.add(this.acceleration);
-                this.velocity.limit(config.maxSpeed);
-                this.position.add(this.velocity);
-                this.acceleration.mult(0);
-
-                // Boundaries wrap
-                if (this.position.x < 0) this.position.x = width;
-                if (this.position.x > width) this.position.x = 0;
-                if (this.position.y < 0) this.position.y = height;
-                if (this.position.y > height) this.position.y = 0;
+        class Predator {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                const angle = Math.random() * Math.PI * 2;
+                this.vx = Math.cos(angle) * 4.5;
+                this.vy = Math.sin(angle) * 4.5;
             }
-
-            applyForce(force) {
-                this.acceleration.add(force);
-            }
-
-            flock(boids, predators, obstacles) {
-                let sep = this.separate(boids);
-                let ali = this.align(boids);
-                let coh = this.cohere(boids);
-                let avoidObs = this.avoidObstacles(obstacles);
-                let fleePred = this.fleePredators(predators);
-
-                sep.mult(config.separation);
-                ali.mult(config.alignment);
-                coh.mult(config.cohesion);
-                avoidObs.mult(2.5);
-                fleePred.mult(3.0);
-
-                this.applyForce(sep);
-                this.applyForce(ali);
-                this.applyForce(coh);
-                this.applyForce(avoidObs);
-                this.applyForce(fleePred);
-            }
-
-            // Flocking Rule 1: Separation (Avoid crowding local flockmates)
-            separate(boids) {
-                let steer = new Vector2D();
-                let count = 0;
-                for (let other of boids) {
-                    let d = this.position.dist(other.position);
-                    if ((d > 0) && (d < config.separationRadius)) {
-                        let diff = Vector2D.sub(this.position, other.position);
-                        diff.normalize();
-                        diff.div(d); // Weight by distance
-                        steer.add(diff);
-                        count++;
+            update() {
+                // Hunt nearest boid logic
+                let target = null;
+                let minDist = 300 * 300;
+                for (let i = 0; i < boids.length; i++) {
+                    const dx = boids[i].x - this.x;
+                    const dy = boids[i].y - this.y;
+                    const dSq = dx * dx + dy * dy;
+                    if (dSq < minDist) {
+                        minDist = dSq;
+                        target = boids[i];
                     }
                 }
-                if (count > 0) {
-                    steer.div(count);
+                if (target) {
+                    const dx = target.x - this.x;
+                    const dy = target.y - this.y;
+                    const d = Math.sqrt(dx * dx + dy * dy);
+                    this.vx += (dx / d) * 0.2;
+                    this.vy += (dy / d) * 0.2;
                 }
-                if (steer.mag() > 0) {
-                    steer.normalize();
-                    steer.mult(config.maxSpeed);
-                    steer.sub(this.velocity);
-                    steer.limit(config.maxForce);
+                
+                // Clamp velocity
+                const speed = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
+                if (speed > 5.0) {
+                    this.vx = (this.vx / speed) * 5.0;
+                    this.vy = (this.vy / speed) * 5.0;
                 }
-                return steer;
+
+                this.x += this.vx;
+                this.y += this.vy;
+
+                // Screen Boundary Wrap
+                if (this.x < 0) this.x = window.innerWidth;
+                if (this.x > window.innerWidth) this.x = 0;
+                if (this.y < 0) this.y = window.innerHeight;
+                if (this.y > window.innerHeight) this.y = 0;
+            }
+        }
+
+        class Obstacle {
+            constructor(x, y, r = 40) {
+                this.x = x;
+                this.y = y;
+                this.r = r;
+            }
+        }
+
+        // Spatial Grid Hashing Engine for O(N) Processing
+        class SpatialGrid {
+            constructor(cellSize) {
+                this.cellSize = cellSize;
+                this.cols = 0;
+                this.rows = 0;
+                this.width = 0;
+                this.height = 0;
+                this.buckets = [];
             }
 
-            // Flocking Rule 2: Alignment (Steer towards average heading of local flockmates)
-            align(boids) {
-                let sum = new Vector2D();
-                let count = 0;
-                for (let other of boids) {
-                    let d = this.position.dist(other.position);
-                    if ((d > 0) && (d < config.perceptionRadius)) {
-                        sum.add(other.velocity);
-                        count++;
+            resize(width, height) {
+                this.width = width;
+                this.height = height;
+                this.cols = Math.ceil(width / this.cellSize);
+                this.rows = Math.ceil(height / this.cellSize);
+                const size = this.cols * this.rows;
+                this.buckets = new Array(size);
+                for (let i = 0; i < size; i++) {
+                    this.buckets[i] = [];
+                }
+            }
+
+            clear() {
+                const size = this.cols * this.rows;
+                for (let i = 0; i < size; i++) {
+                    this.buckets[i].length = 0;
+                }
+            }
+
+            hash(x, y) {
+                const col = Math.floor(Math.max(0, Math.min(x, this.width - 1)) / this.cellSize);
+                const row = Math.floor(Math.max(0, Math.min(y, this.height - 1)) / this.cellSize);
+                return col + row * this.cols;
+            }
+
+            insert(boid) {
+                const key = this.hash(boid.x, boid.y);
+                if (this.buckets[key]) {
+                    this.buckets[key].push(boid);
+                }
+            }
+
+            getNeighbors(boid, searchRadius, outNeighbors) {
+                outNeighbors.length = 0;
+                const col = Math.floor(boid.x / this.cellSize);
+                const row = Math.floor(boid.y / this.cellSize);
+
+                // Check 3x3 surrounding spatial hashes
+                for (let rOffset = -1; rOffset <= 1; rOffset++) {
+                    for (let cOffset = -1; cOffset <= 1; cOffset++) {
+                        const targetCol = col + cOffset;
+                        const targetRow = row + rOffset;
+                        
+                        if (targetCol >= 0 && targetCol < this.cols && targetRow >= 0 && targetRow < this.rows) {
+                            const key = targetCol + targetRow * this.cols;
+                            const bucket = this.buckets[key];
+                            const len = bucket.length;
+                            for (let i = 0; i < len; i++) {
+                                const other = bucket[i];
+                                if (other !== boid) {
+                                    outNeighbors.push(other);
+                                }
+                            }
+                        }
                     }
                 }
-                if (count > 0) {
-                    sum.div(count);
-                    sum.normalize();
-                    sum.mult(config.maxSpeed);
-                    let steer = Vector2D.sub(sum, this.velocity);
-                    steer.limit(config.maxForce);
-                    return steer;
-                }
-                return new Vector2D();
+            }
+        }
+
+        const grid = new SpatialGrid(params.neighborDist);
+
+        function resizeCanvas() {
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = window.innerWidth * dpr;
+            canvas.height = window.innerHeight * dpr;
+            ctx.scale(dpr, dpr);
+            grid.resize(window.innerWidth, window.innerHeight);
+        }
+        
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function syncBoidsCount() {
+            const target = params.boidCount;
+            while (boids.length < target) {
+                boids.push(new Boid(Math.random() * window.innerWidth, Math.random() * window.innerHeight));
+            }
+            if (boids.length > target) {
+                boids.length = target;
+            }
+        }
+
+        // Initialize entities
+        function resetSimulation() {
+            boids = [];
+            predators = [];
+            obstacles = [];
+            syncBoidsCount();
+            
+            // Add initial default obstacles
+            const midX = window.innerWidth / 2;
+            const midY = window.innerHeight / 2;
+            obstacles.push(new Obstacle(midX - 150, midY, 40));
+            obstacles.push(new Obstacle(midX + 150, midY, 40));
+        }
+
+        document.getElementById('reset-sim').addEventListener('click', resetSimulation);
+        document.getElementById('add-predator').addEventListener('click', () => {
+            predators.push(new Predator(Math.random() * window.innerWidth, Math.random() * window.innerHeight));
+        });
+        document.getElementById('add-obstacle').addEventListener('click', () => {
+            obstacles.push(new Obstacle(Math.random() * window.innerWidth, Math.random() * window.innerHeight, 30 + Math.random() * 30));
+        });
+
+        // Event listener for canvas placements
+        canvas.addEventListener('mousedown', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const clickX = e.clientX - rect.left;
+            const clickY = e.clientY - rect.top;
+            
+            if (e.shiftKey) {
+                predators.push(new Predator(clickX, clickY));
+            } else {
+                obstacles.push(new Obstacle(clickX, clickY, 20 + Math.random() * 35));
+            }
+        });
+
+        resetSimulation();
+
+        // Optimized Physics Update Pipeline
+        const neighborCache = [];
+        function updatePhysics() {
+            // Re-hash spatial partitions
+            grid.clear();
+            for (let i = 0; i < boids.length; i++) {
+                grid.insert(boids[i]);
             }
 
-            // Flocking Rule 3: Cohesion (Steer to move toward the average position of local flockmates)
-            cohere(boids) {
-                let sum = new Vector2D();
-                let count = 0;
-                for (let other of boids) {
-                    let d = this.position.dist(other.position);
-                    if ((d > 0) && (d < config.perceptionRadius)) {
-                        sum.add(other.position);
-                        count++;
+            const sepDistSq = params.separationDist * params.separationDist;
+            const neighDistSq = params.neighborDist * params.neighborDist;
+
+            for (let i = 0; i < boids.length; i++) {
+                const boid = boids[i];
+                grid.getNeighbors(boid, params.neighborDist, neighborCache);
+
+                let alignX = 0, alignY = 0;
+                let cohesionX = 0, cohesionY = 0;
+                let separationX = 0, separationY = 0;
+                
+                let numNeighbors = 0;
+                let numClose = 0;
+
+                const neighborLen = neighborCache.length;
+                for (let j = 0; j < neighborLen; j++) {
+                    const other = neighborCache[j];
+                    const dx = other.x - boid.x;
+                    const dy = other.y - boid.y;
+                    const distSq = dx * dx + dy * dy;
+
+                    if (distSq < neighDistSq) {
+                        alignX += other.vx;
+                        alignY += other.vy;
+                        cohesionX += other.x;
+                        cohesionY += other.y;
+                        numNeighbors++;
+
+                        if (distSq < sepDistSq && distSq > 0) {
+                            separationX -= dx / distSq;
+                            separationY -= dy / distSq;
+                            numClose++;
+                        }
                     }
                 }
-                if (count > 0) {
-                    sum.div(count);
-                    return this.seek(sum);
+
+                // Apply Flocking Mechanics
+                if (numNeighbors > 0) {
+                    // Alignment
+                    alignX /= numNeighbors;
+                    alignY /= numNeighbors;
+                    const alignLen = Math.sqrt(alignX * alignX + alignY * alignY);
+                    if (alignLen > 0) {
+                        alignX = (alignX / alignLen) * params.maxSpeed;
+                        alignY = (alignY / alignLen) * params.maxSpeed;
+                    }
+                    boid.vx += (alignX - boid.vx) * params.alignmentWeight;
+                    boid.vy += (alignY - boid.vy) * params.alignmentWeight;
+
+                    // Cohesion
+                    cohesionX /= numNeighbors;
+                    cohesionY /= numNeighbors;
+                    let toCohesionX = cohesionX - boid.x;
+                    let toCohesionY = cohesionY - boid.y;
+                    const cohLen = Math.sqrt(toCohesionX * toCohesionX + toCohesionY * toCohesionY);
+                    if (cohLen > 0) {
+                        toCohesionX = (toCohesionX / cohLen) * params.maxSpeed;
+                        toCohesionY = (toCohesionY / cohLen) * params.maxSpeed;
+                    }
+                    boid.vx += (toCohesionX - boid.vx) * params.cohesionWeight;
+                    boid.vy += (toCohesionY - boid.vy) * params.cohesionWeight;
                 }
-                return new Vector2D();
-            }
 
-            seek(target) {
-                let desired = Vector2D.sub(target, this.position);
-                desired.normalize();
-                desired.mult(config.maxSpeed);
-                let steer = Vector2D.sub(desired, this.velocity);
-                steer.limit(config.maxForce);
-                return steer;
-            }
+                if (numClose > 0) {
+                    const sepLen = Math.sqrt(separationX * separationX + separationY * separationY);
+                    if (sepLen > 0) {
+                        separationX = (separationX / sepLen) * params.maxSpeed;
+                        separationY = (separationY / sepLen) * params.maxSpeed;
+                    }
+                    boid.vx += (separationX - boid.vx) * 0.15;
+                    boid.vy += (separationY - boid.vy) * 0.15;
+                }
 
-            // Obstacle Avoidance logic
-            avoidObstacles(obstacles) {
-                let steer = new Vector2D();
-                let count = 0;
-                for (let obs of obstacles) {
-                    let d = this.position.dist(obs.position);
-                    if (d < obs.radius + 40) {
-                        let force = Vector2D.sub(this.position, obs.position);
-                        force.normalize();
-                        // Stronger push the closer it gets
-                        force.mult(config.maxSpeed * (1.5 / (d - obs.radius + 1)));
-                        steer.add(force);
-                        count++;
+                // Avoid Predators
+                for (let p = 0; p < predators.length; p++) {
+                    const pred = predators[p];
+                    const dx = boid.x - pred.x;
+                    const dy = boid.y - pred.y;
+                    const distSq = dx * dx + dy * dy;
+                    if (distSq < 150 * 150 && distSq > 0) {
+                        const dist = Math.sqrt(distSq);
+                        boid.vx += (dx / dist) * 0.5;
+                        boid.vy += (dy / dist) * 0.5;
                     }
                 }
-                if (count > 0) {
-                    steer.div(count);
-                    steer.limit(config.maxForce * 2.5);
-                }
-                return steer;
-            }
 
-            // Flee from deadly predators
-            fleePredators(predators) {
-                let steer = new Vector2D();
-                let count = 0;
-                for (let pred of predators) {
-                    let d = this.position.dist(pred.position);
-                    if (d < 100) {
-                        let force = Vector2D.sub(this.position, pred.position);
-                        force.normalize();
-                        force.mult(config.maxSpeed * 1.5);
-                        steer.add(force);
-                        count++;
+                // Avoid Obstacles
+                for (let o = 0; o < obstacles.length; o++) {
+                    const obs = obstacles[o];
+                    const dx = boid.x - obs.x;
+                    const dy = boid.y - obs.y;
+                    const distSq = dx * dx + dy * dy;
+                    const triggerDist = obs.r + 40;
+                    if (distSq < triggerDist * triggerDist) {
+                        const dist = Math.sqrt(distSq);
+                        const pushForce = (triggerDist - dist) * 0.1;
+                        boid.vx += (dx / dist) * pushForce;
+                        boid.vy += (dy / dist) * pushForce;
                     }
                 }
-                if (count > 0) {
-                    steer.div(count);
-                    steer.sub(this.velocity);
-                    steer.limit(config.maxForce * 2);
+
+                // Speed limit & motion integration
+                const speed = Math.sqrt(boid.vx * boid.vx + boid.vy * boid.vy);
+                if (speed > params.maxSpeed) {
+                    boid.vx = (boid.vx / speed) * params.maxSpeed;
+                    boid.vy = (boid.vy / speed) * params.maxSpeed;
+                } else if (speed < 1.0) {
+                    boid.vx = (boid.vx / speed) * 1.0;
+                    boid.vy = (boid.vy / speed) * 1.0;
                 }
-                return steer;
+
+                boid.x += boid.vx;
+                boid.y += boid.vy;
+
+                // Infinite Screen Boundary Wrap
+                if (boid.x < 0) boid.x = window.innerWidth;
+                if (boid.x > window.innerWidth) boid.x = 0;
+                if (boid.y < 0) boid.y = window.innerHeight;
+                if (boid.y > window.innerHeight) boid.y = 0;
             }
 
-            draw(ctx) {
-                const angle = Math.atan2(this.velocity.y, this.velocity.x);
-                ctx.save();
-                ctx.translate(this.position.x, this.position.y);
-                ctx.rotate(angle);
-                ctx.fillStyle = config.boidColor;
+            // Update Predators
+            for (let i = 0; i < predators.length; i++) {
+                predators[i].update();
+            }
+        }
+
+        // Batched High-Performance Rendering Routine
+        function render() {
+            ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+            // 1. Draw Obstacles
+            ctx.fillStyle = '#475569';
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 3;
+            for (let i = 0; i < obstacles.length; i++) {
+                const obs = obstacles[i];
                 ctx.beginPath();
-                ctx.moveTo(this.radius * 2, 0);
-                ctx.lineTo(-this.radius, -this.radius);
-                ctx.lineTo(-this.radius / 2, 0);
-                ctx.lineTo(-this.radius, this.radius);
+                ctx.arc(obs.x, obs.y, obs.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            }
+
+            // 2. Draw Boids
+            ctx.fillStyle = '#2ecc71';
+            const boidLength = boids.length;
+            for (let i = 0; i < boidLength; i++) {
+                const boid = boids[i];
+                const angle = Math.atan2(boid.vy, boid.vx);
+                
+                ctx.save();
+                ctx.translate(boid.x, boid.y);
+                ctx.rotate(angle);
+                
+                ctx.beginPath();
+                ctx.moveTo(10, 0);
+                ctx.lineTo(-6, -4);
+                ctx.lineTo(-6, 4);
                 ctx.closePath();
                 ctx.fill();
+                
+                ctx.restore();
+            }
+
+            // 3. Draw Predators
+            ctx.fillStyle = '#e74c3c';
+            const predLength = predators.length;
+            for (let i = 0; i < predLength; i++) {
+                const p = predators[i];
+                const angle = Math.atan2(p.vy, p.vx);
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(angle);
+                
+                ctx.beginPath();
+                ctx.moveTo(16, 0);
+                ctx.lineTo(-10, -7);
+                ctx.lineTo(-10, 7);
+                ctx.closePath();
+                ctx.fill();
+                
                 ctx.restore();
             }
         }
 
-        // Sandbox System Manager Class
-        class Simulation {
-            constructor() {
-                this.canvas = document.getElementById('simulation-canvas');
-                this.ctx = this.canvas.getContext('2d');
-                this.boids = [];
-                this.predators = [];
-                this.obstacles = [];
-                this.mouseMode = 'obstacle'; // 'obstacle' or 'predator'
+        // FPS Monitoring Metrics
+        let lastFrameTime = performance.now();
+        let frameCount = 0;
+        let fps = 0;
 
-                this.initCanvasSize();
-                this.initBoids(config.boidColor);
-                this.initListeners();
-
-                // Add a default obstacle in the center
-                this.obstacles.push(new Obstacle(this.canvas.width / 2, this.canvas.height / 2, 40));
+        function runLoop() {
+            const now = performance.now();
+            frameCount++;
+            
+            if (now >= lastFrameTime + 1000) {
+                fps = Math.round((frameCount * 1000) / (now - lastFrameTime));
+                fpsCounter.innerText = `FPS: ${fps} | Entities: ${boids.length + predators.length + obstacles.length}`;
+                frameCount = 0;
+                lastFrameTime = now;
             }
 
-            initCanvasSize() {
-                // High DPI display support
-                const devicePixelRatio = window.devicePixelRatio || 1;
-                this.canvas.width = window.innerWidth * devicePixelRatio;
-                this.canvas.height = window.innerHeight * devicePixelRatio;
-                this.ctx.scale(devicePixelRatio, devicePixelRatio);
-                this.canvas.style.width = `${window.innerWidth}px`;
-                this.canvas.style.height = `${window.innerHeight}px`;
-            }
-
-            initBoids(count) {
-                this.boids = [];
-                const width = window.innerWidth;
-                const height = window.innerHeight;
-                for (let i = 0; i < count; i++) {
-                    this.boids.push(new Boid(Math.random() * width, Math.random() * height));
-                }
-            }
-
-            initListeners() {
-                window.addEventListener('resize', () => {
-                    this.initCanvasSize();
-                });
-
-                // Canvas Interactions
-                this.canvas.addEventListener('mousedown', (e) => {
-                    // Ignore clicks on control panel
-                    if (e.clientX < 360 && e.clientY < 600) return; 
-
-                    if (this.mouseMode === 'obstacle') {
-                        this.obstacles.push(new Obstacle(e.clientX, e.clientY, 15 + Math.random() * 25));
-                    } else if (this.mouseMode === 'predator') {
-                        this.predators.push(new Predator(e.clientX, e.clientY));
-                    }
-                });
-
-                // UI Elements Binding
-                const bindSlider = (id, param, valId) => {
-                    const el = document.getElementById(id);
-                    el.addEventListener('input', (e) => {
-                        config[param] = parseFloat(e.target.value);
-                        document.getElementById(valId).textContent = e.target.value;
-                    });
-                };
-
-                bindSlider('param-cohesion', 'cohesion', 'val-cohesion');
-                bindSlider('param-alignment', 'alignment', 'val-alignment');
-                bindSlider('param-separation', 'separation', 'val-separation');
-                bindSlider('param-speed', 'maxSpeed', 'val-speed');
-
-                // Boid Count Slider Special Handler
-                const countSlider = document.getElementById('param-count');
-                countSlider.addEventListener('input', (e) => {
-                    const nextVal = parseInt(e.target.value);
-                    document.getElementById('val-count').textContent = nextVal;
-                    const diff = nextVal - this.boids.length;
-                    if (diff > 0) {
-                        for (let i = 0; i < diff; i++) {
-                            this.boids.push(new Boid(Math.random() * window.innerWidth, Math.random() * window.innerHeight));
-                        }
-                    } else if (diff < 0) {
-                        this.boids.splice(diff);
-                    }
-                });
-
-                // Control Mode Toggles
-                const modeLabel = document.getElementById('val-mode');
-                document.getElementById('btn-mode-obstacle').addEventListener('click', () => {
-                    this.mouseMode = 'obstacle';
-                    modeLabel.textContent = 'Place Obstacles';
-                    modeLabel.style.color = '#2ecc71';
-                });
-
-                document.getElementById('btn-mode-predator').addEventListener('click', () => {
-                    this.mouseMode = 'predator';
-                    modeLabel.textContent = 'Place Predator';
-                    modeLabel.style.color = '#e74c3c';
-                });
-
-                document.getElementById('btn-clear-obstacles').addEventListener('click', () => {
-                    this.obstacles = [];
-                });
-
-                document.getElementById('btn-reset').addEventListener('click', () => {
-                    this.obstacles = [];
-                    this.predators = [];
-                    this.initBoids(parseInt(countSlider.value));
-                    // Add default central obstacle
-                    this.obstacles.push(new Obstacle(window.innerWidth / 2, window.innerHeight / 2, 40));
-                });
-            }
-
-            run() {
-                const step = () => {
-                    this.update();
-                    this.draw();
-                    requestAnimationFrame(step);
-                };
-                requestAnimationFrame(step);
-            }
-
-            update() {
-                const width = window.innerWidth;
-                const height = window.innerHeight;
-
-                // Update predators
-                for (let predator of this.predators) {
-                    predator.chase(this.boids);
-                    predator.update(width, height, this.obstacles);
-                }
-
-                // Update Boids
-                for (let boid of this.boids) {
-                    boid.flock(this.boids, this.predators, this.obstacles);
-                    boid.update(width, height);
-                }
-            }
-
-            draw() {
-                this.ctx.fillStyle = '#090d16';
-                this.ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
-
-                // Draw spatial elements
-                for (let obs of this.obstacles) {
-                    obs.draw(this.ctx);
-                }
-
-                for (let boid of this.boids) {
-                    boid.draw(this.ctx);
-                }
-
-                for (let predator of this.predators) {
-                    predator.draw(this.ctx);
-                }
-            }
+            updatePhysics();
+            render();
+            
+            requestAnimationFrame(runLoop);
         }
 
-        // Initialize simulation execution engine
-        const engine = new Simulation();
-        engine.initBoids(200);
-        engine.run();
+        // Run engine
+        requestAnimationFrame(runLoop);
     </script>
 </body>
 </html>
